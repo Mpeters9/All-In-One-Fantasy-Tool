@@ -1,0 +1,32 @@
+case_id: week12_decision
+summary: Decide FLEX between Deebo Samuel and Christian Watson plus trade and waiver checks.
+league_format: dynasty
+scoring_format: ppr
+week: 12
+league_size: 12
+roster_moves_available: 2
+players:
+  flex_a:
+    name: Deebo Samuel
+    position: WR
+    team: SF
+  flex_b:
+    name: Christian Watson
+    position: WR
+    team: GB
+  trade_in:
+    name: Jaylen Waddle
+    position: WR
+    team: MIA
+  trade_out:
+    name: Davante Adams
+    position: WR
+    team: LV
+metadata:
+  lineup_slot: flex
+  waiver_rank: 4
+  injuries:
+    - Aaron Jones (knee)
+    - Christian Kirk (bye)
+  trade:
+    team_a_pick: "2025 Pick 2.04"

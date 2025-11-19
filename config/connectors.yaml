@@ -1,0 +1,93 @@
+connector_groups:
+  - category: start_sit
+    connectors:
+      - id: fantasypros_start_sit_live
+        name: FantasyPros Start/Sit (Live)
+        metadata:
+          type: fantasypros_start_sit
+          player_a_key: flex_a
+          player_b_key: flex_b
+          formats:
+            - redraft
+            - dynasty
+            - keeper
+            - best_ball
+      - id: fantasypros_start_sit_sample
+        name: FantasyPros Start/Sit (Sample)
+        enabled: false
+        weight: 1.0
+        metadata:
+          type: mock
+          file: sample_data/fantasypros_start_sit.json
+      - id: example_html_connector
+        name: Example HTML Connector (disabled template)
+        enabled: false
+        metadata:
+          type: http_html
+          default_confidence: 0.6
+          request:
+            url: "https://example.com/tool?player={{ players.flex_a.name | urlencode }}"
+            method: GET
+            headers:
+              User-Agent: "aioft/0.1"
+          selectors:
+            headline:
+              selector: "h1"
+              attr: text
+            insight: ".insight"
+  - category: trade
+    connectors:
+      - id: fantasypros_redraft_trade
+        name: FantasyPros ECR Trade (Redraft)
+        metadata:
+          type: fantasypros_ecr_trade
+          team_a_label: Your Side
+          team_b_label: Their Side
+          team_a_keys:
+            - trade_in
+          team_b_keys:
+            - trade_out
+          formats:
+            - redraft
+            - keeper
+            - best_ball
+      - id: dynastyprocess_trade_live
+        name: DynastyProcess Trade Values
+        metadata:
+          type: dynastyprocess_trade
+          format: superflex
+          team_a_label: Your Side
+          team_b_label: Their Side
+          team_a_keys:
+            - trade_in
+          team_b_keys:
+            - trade_out
+          team_a_extra_assets:
+            - "{{ metadata.trade.team_a_pick }}"
+          formats:
+            - dynasty
+            - keeper
+      - id: keeptradecut_trade_sample
+        name: KeepTradeCut Trade Analyzer (Sample)
+        enabled: false
+        metadata:
+          type: mock
+          file: sample_data/keeptradecut_trade.json
+  - category: waiver
+    connectors:
+      - id: sleeper_trending_waiver
+        name: Sleeper Trending Adds
+        metadata:
+          type: sleeper_trending
+          trend_type: add
+          limit: 5
+          positions:
+            - RB
+            - WR
+            - TE
+      - id: fantasypros_waiver_sample
+        name: FantasyPros Waiver Wire (Sample)
+        enabled: false
+        metadata:
+          type: mock
+          file: sample_data/fantasypros_waiver.json

@@ -1,0 +1,17 @@
+{
+  "source": "KeepTradeCut Trade Calculator",
+  "headline": "Trade slightly favors Team A",
+  "confidence": 0.61,
+  "detail": {
+    "team_a_value": 6215,
+    "team_b_value": 5880,
+    "players_in": [
+      "Davante Adams",
+      "2024 2nd"
+    ],
+    "players_out": [
+      "Jaylen Waddle"
+    ],
+    "note": "Depth plus pick makes up for the elite piece you're giving up."
+  }
+}

@@ -1,0 +1,27 @@
+case_id: week4_redraft
+summary: Evaluate redraft trade and waiver options plus FLEX debate.
+league_format: redraft
+scoring_format: half_ppr
+week: 4
+league_size: 10
+players:
+  flex_a:
+    name: Nico Collins
+    position: WR
+    team: HOU
+  flex_b:
+    name: Zay Flowers
+    position: WR
+    team: BAL
+  trade_in:
+    name: Aaron Jones
+    position: RB
+    team: MIN
+  trade_out:
+    name: Rhamondre Stevenson
+    position: RB
+    team: NE
+metadata:
+  injuries:
+    - Tee Higgins (hamstring)
+    - David Njoku (concussion)
