@@ -5,7 +5,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import Any, Dict, Mapping
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class ConnectorConfig(BaseModel):
@@ -15,7 +15,7 @@ class ConnectorConfig(BaseModel):
     name: str
     enabled: bool = True
     weight: float = 1.0
-    metadata: Dict[str, Any] = {}
+    metadata: Dict[str, Any] = Field(default_factory=dict)
 
 
 class Connector(ABC):

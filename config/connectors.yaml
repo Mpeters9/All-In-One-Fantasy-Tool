@@ -12,13 +12,6 @@ connector_groups:
             - dynasty
             - keeper
             - best_ball
-      - id: fantasypros_start_sit_sample
-        name: FantasyPros Start/Sit (Sample)
-        enabled: false
-        weight: 1.0
-        metadata:
-          type: mock
-          file: sample_data/fantasypros_start_sit.json
       - id: example_html_connector
         name: Example HTML Connector (disabled template)
         enabled: false
@@ -35,6 +28,25 @@ connector_groups:
               selector: "h1"
               attr: text
             insight: ".insight"
+      - id: example_json_connector
+        name: Example JSON Connector (disabled template)
+        enabled: false
+        metadata:
+          type: http_json
+          default_confidence: 0.55
+          request:
+            url: "https://api.example.com/report?player={{ players.flex_a.name | urlencode }}"
+            headers:
+              Authorization: "Bearer {{ metadata.api_token }}"
+          context_fields:
+            opponent: "data.matchup.opponent"
+          fields:
+            headline:
+              template: "{{ value }} vs {{ context.opponent }}"
+              path: "data.summary"
+            confidence: "data.confidence"
+          detail_fields:
+            raw_payload: "data"
   - category: trade
     connectors:
       - id: fantasypros_redraft_trade
@@ -68,11 +80,11 @@ connector_groups:
             - dynasty
             - keeper
       - id: keeptradecut_trade_sample
-        name: KeepTradeCut Trade Analyzer (Sample)
+        name: KeepTradeCut Trade Analyzer (Manual placeholder)
         enabled: false
         metadata:
-          type: mock
-          file: sample_data/keeptradecut_trade.json
+          type: manual
+          case_key: metadata.manual.keeptradecut
   - category: waiver
     connectors:
       - id: sleeper_trending_waiver
@@ -85,9 +97,30 @@ connector_groups:
             - RB
             - WR
             - TE
-      - id: fantasypros_waiver_sample
-        name: FantasyPros Waiver Wire (Sample)
+      - id: sleeper_trending_drops
+        name: Sleeper Trending Drops
+        metadata:
+          type: sleeper_trending
+          trend_type: drop
+          limit: 5
+          positions:
+            - RB
+            - WR
+            - TE
+      - id: local_waiver_notes
+        name: Local Waiver Notes
         enabled: false
         metadata:
-          type: mock
-          file: sample_data/fantasypros_waiver.json
+          type: manual
+          case_key: metadata.manual.waiver_notes
+  - category: other
+    connectors:
+      - id: sleeper_player_status
+        name: Sleeper Player Status
+        metadata:
+          type: sleeper_player_status
+          player_keys:
+            - flex_a
+            - flex_b
+            - trade_in
+            - trade_out

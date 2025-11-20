@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>All-In-One Fantasy Tool</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --primary: #1b4bff;
+      --text: #1f2937;
+      --muted: #6b7280;
+    }
+    body { font-family: "Inter", Arial, sans-serif; background: var(--bg); color: var(--text); margin: 0; }
+    .layout { max-width: 1100px; margin: auto; padding: 3rem 1.5rem; }
+    header { text-align: center; margin-bottom: 2rem; }
+    h1 { margin: 0 0 1rem; font-size: 2.5rem; }
+    p.subhead { color: var(--muted); margin: 0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem; }
+    .card { background: var(--card); border-radius: 16px; padding: 1.75rem; box-shadow: 0 20px 40px rgba(15, 23, 42, 0.08); }
+    .card h2 { margin-top: 0; }
+    form label { display: block; font-weight: 600; margin-top: 1rem; }
+    input, select, textarea { width: 100%; margin-top: 0.35rem; padding: 0.65rem 0.75rem; border: 1px solid #d1d5db; border-radius: 8px; font-size: 1rem; }
+    input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); border-color: transparent; }
+    .form-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }
+    button { width: 100%; margin-top: 1.5rem; padding: 0.9rem 1.5rem; background: var(--primary); border: none; color: #fff; border-radius: 10px; font-size: 1.05rem; font-weight: 600; cursor: pointer; }
+    button:hover { background: #1136c5; }
+    .steps { list-style: none; padding: 0; margin: 0; }
+    .steps li { margin-bottom: 0.75rem; font-weight: 600; }
+    .steps span { display: block; color: var(--muted); font-weight: 400; }
+    .summary ul { padding-left: 1rem; }
+    .summary li { margin-bottom: 0.5rem; }
+    .category h3 { margin-bottom: 0.5rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 0.75rem; border-radius: 10px; overflow-x: auto; font-size: 0.9rem; }
+    .pill { display: inline-block; padding: 0.15rem 0.65rem; background: #e0e7ff; color: var(--primary); border-radius: 999px; font-size: 0.85rem; margin-left: 0.5rem; }
+    @media (max-width: 640px) {
+      header { text-align: left; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <header>
+      <h1>All-In-One Fantasy Tool</h1>
+      <p class="subhead">Fill out your players, hit generate, and get live Start/Sit, Trade, Waiver, and injury intel in seconds.</p>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <h2>How it works</h2>
+        <ul class="steps">
+          <li>1. Describe the case <span>Give us a case ID, quick summary, and your league settings.</span></li>
+          <li>2. Add the players <span>Start/Sit pair + trade incoming/outgoing players (teams optional).</span></li>
+          <li>3. Generate <span>We call FantasyPros (Start/Sit), DynastyProcess (trade), Sleeper (waivers + injuries).</span></li>
+        </ul>
+        <p style="margin-top:1.25rem;color:var(--muted);">Example: “Week 12 flex decision, 12-team PPR, Deebo vs Christian Watson, offer Jaylen Waddle for Davante Adams.”</p>
+      </div>
+
+      <div class="card">
+        <h2>Live case form</h2>
+        <form action="/run" method="post">
+          <div class="form-columns">
+            <label>Case ID
+              <input name="case_id" value="{{ form_data.case_id }}" placeholder="week12_custom">
+            </label>
+            <label>Week
+              <input type="number" name="week" value="{{ form_data.week }}" placeholder="12">
+            </label>
+          </div>
+          <label>Summary
+            <textarea name="summary" rows="2" placeholder="Describe the roster dilemma...">{{ form_data.summary }}</textarea>
+          </label>
+          <div class="form-columns">
+            <label>League Format
+              <select name="league_format">
+                {% for option in ["redraft","dynasty","keeper","best_ball"] %}
+                <option value="{{ option }}" {% if form_data.league_format==option %}selected{% endif %}>{{ option|capitalize }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label>Scoring Format
+              <select name="scoring_format">
+                {% for option in ["standard","half_ppr","ppr","custom"] %}
+                <option value="{{ option }}" {% if form_data.scoring_format==option %}selected{% endif %}>{{ option.replace('_',' ').title() }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label>League Size
+              <input type="number" name="league_size" value="{{ form_data.league_size }}" placeholder="12">
+            </label>
+          </div>
+          <div class="form-columns">
+            <label>Player A (Start/Sit slot A)
+              <input name="flex_a_name" value="{{ form_data.flex_a_name }}" placeholder="Deebo Samuel" required>
+            </label>
+            <label>Team
+              <input name="flex_a_team" value="{{ form_data.flex_a_team }}" placeholder="SF">
+            </label>
+            <label>Player B (Start/Sit slot B)
+              <input name="flex_b_name" value="{{ form_data.flex_b_name }}" placeholder="Christian Watson" required>
+            </label>
+            <label>Team
+              <input name="flex_b_team" value="{{ form_data.flex_b_team }}" placeholder="GB">
+            </label>
+          </div>
+          <div class="form-columns">
+            <label>Trade - Incoming player
+              <input name="trade_in_name" value="{{ form_data.trade_in_name }}" placeholder="Jaylen Waddle" required>
+            </label>
+            <label>Team
+              <input name="trade_in_team" value="{{ form_data.trade_in_team }}" placeholder="MIA">
+            </label>
+            <label>Trade - Outgoing player
+              <input name="trade_out_name" value="{{ form_data.trade_out_name }}" placeholder="Davante Adams" required>
+            </label>
+            <label>Team
+              <input name="trade_out_team" value="{{ form_data.trade_out_team }}" placeholder="LV">
+            </label>
+          </div>
+          <button type="submit">Generate live report</button>
+        </form>
+      </div>
+    </div>
+
+    {% if summary %}
+    <div class="card summary" style="margin-top:2rem;">
+      <h2>Report summary</h2>
+      <p class="subhead" style="margin-bottom:1rem;">Connectors ran for “{{ summary.case.summary }}”. Top takeaways:</p>
+      <ul>
+        {% for category, rec in summary.top_recommendations().items() %}
+        <li><strong>{{ category.upper() }}</strong>: {{ rec.headline }} via {{ rec.source }} <span class="pill">{{ "{:.0%}".format(rec.confidence) }}</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    {% for category, recs in summary.breakdown.items() %}
+    <div class="card category" style="margin-top:1.5rem;">
+      <h3>{{ category.upper() }} <span class="pill">{{ recs|length }} sources</span></h3>
+      {% for rec in recs %}
+      <div style="margin-bottom:1rem;">
+        <strong>{{ rec.source }}</strong>: {{ rec.headline }} <span class="pill">{{ "{:.0%}".format(rec.confidence) }}</span>
+        {% if rec.detail %}
+        <pre>{{ rec.detail | jsonify }}</pre>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endfor %}
+    {% endif %}
+  </div>
+</body>
+</html>

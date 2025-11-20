@@ -56,3 +56,10 @@ class AggregateReport(BaseModel):
         for rec in self.recommendations:
             payload.setdefault(rec.category, []).append(rec)
         return payload
+
+    def top_recommendations(self) -> Dict[str, ToolRecommendation]:
+        summary: Dict[str, ToolRecommendation] = {}
+        for category, recs in self.breakdown.items():
+            if recs:
+                summary[category] = max(recs, key=lambda entry: entry.confidence)
+        return summary

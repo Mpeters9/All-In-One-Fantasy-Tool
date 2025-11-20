@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from dataclasses import dataclass
-from typing import Dict, Iterable, List, Mapping, MutableMapping, Sequence, Type
+from typing import Any, List, Mapping, MutableMapping, Type
 
 from .config import AppConfig
 from .connectors.base import Connector, ConnectorConfig
@@ -12,10 +13,13 @@ from .connectors.dynastyprocess import DynastyProcessTradeConnector
 from .connectors.fantasypros import FantasyProsStartSitConnector
 from .connectors.fantasypros_ecr import FantasyProsEcrTradeConnector
 from .connectors.http_html import HttpHtmlConnector
-from .connectors.mock import MockConnector
-from .connectors.sleeper import SleeperTrendingConnector
+from .connectors.http_json import HttpJsonConnector
+from .connectors.manual import ManualConnector
+from .connectors.sleeper import SleeperPlayerStatusConnector, SleeperTrendingConnector
 from .models import AggregateReport, CaseContext, ToolRecommendation
 
+
+logger = logging.getLogger(__name__)
 
 @dataclass
 class ConnectorRegistry:
@@ -32,15 +36,24 @@ class ConnectorRegistry:
 
 DEFAULT_REGISTRY = ConnectorRegistry(
     registry={
-        "mock": MockConnector,
+        "manual": ManualConnector,
         "http_html": HttpHtmlConnector,
+        "http_json": HttpJsonConnector,
         "fantasypros_start_sit": FantasyProsStartSitConnector,
         "fantasypros_ecr_trade": FantasyProsEcrTradeConnector,
         "dynastyprocess_trade": DynastyProcessTradeConnector,
         "sleeper_trending": SleeperTrendingConnector,
+        "sleeper_player_status": SleeperPlayerStatusConnector,
         # Additional connector types (http_json, playwright, etc.) can be registered here.
     }
 )
+
+
+@dataclass
+class ScheduledConnector:
+    connector: Connector
+    category: str
+    task: asyncio.Task[ToolRecommendation]
 
 
 class Aggregator:
@@ -50,7 +63,7 @@ class Aggregator:
         self.config = config
         self.registry = registry
 
-    def _instantiate(self, metadata: Mapping[str, str], connector_config: ConnectorConfig) -> Connector:
+    def _instantiate(self, metadata: Mapping[str, Any], connector_config: ConnectorConfig) -> Connector:
         type_name = metadata.get("type")
         if not type_name:
             raise ValueError(f"Connector '{connector_config.id}' is missing a metadata.type entry.")
@@ -58,7 +71,7 @@ class Aggregator:
         return connector_type(connector_config)
 
     async def _run_connector(
-        self, connector: Connector, context: Mapping[str, str], category: str
+        self, connector: Connector, context: Mapping[str, Any], category: str
     ) -> ToolRecommendation:
         payload = await connector.fetch(context)
         return ToolRecommendation(
@@ -71,7 +84,8 @@ class Aggregator:
 
     async def run(self, case: CaseContext) -> AggregateReport:
         """Execute all enabled connectors for a given case."""
-        tasks: List[asyncio.Task[ToolRecommendation]] = []
+        scheduled: List[ScheduledConnector] = []
+        context_payload = case.model_dump()
 
         for group in self.config.connector_groups:
             for connector_cfg in group.connectors:
@@ -80,10 +94,26 @@ class Aggregator:
                 if not self._is_supported(connector_cfg, case):
                     continue
                 connector = self._instantiate(connector_cfg.metadata, connector_cfg)
-                task = asyncio.create_task(self._run_connector(connector, case.model_dump(), group.category))
-                tasks.append(task)
+                task = asyncio.create_task(self._run_connector(connector, context_payload, group.category))
+                scheduled.append(ScheduledConnector(connector=connector, category=group.category, task=task))
 
-        recommendations = await asyncio.gather(*tasks)
+        if not scheduled:
+            return AggregateReport(case=case, recommendations=[])
+
+        raw_results = await asyncio.gather(*(item.task for item in scheduled), return_exceptions=True)
+        recommendations: List[ToolRecommendation] = []
+        for scheduled_connector, result in zip(scheduled, raw_results):
+            if isinstance(result, Exception):
+                logger.error(
+                    "Connector '%s' failed in category '%s': %s",
+                    scheduled_connector.connector.config.id,
+                    scheduled_connector.category,
+                    result,
+                    exc_info=result,
+                )
+                recommendations.append(self._error_recommendation(scheduled_connector, result))
+            else:
+                recommendations.append(result)
         return AggregateReport(case=case, recommendations=recommendations)
 
     @staticmethod
@@ -96,3 +126,17 @@ class Aggregator:
         if scoring_formats and case.scoring_format not in scoring_formats:
             return False
         return True
+
+    @staticmethod
+    def _error_recommendation(scheduled: ScheduledConnector, error: Exception) -> ToolRecommendation:
+        return ToolRecommendation(
+            category=scheduled.category,
+            source=f"{scheduled.connector.config.name} (error)",
+            headline="Unable to fetch data from connector.",
+            confidence=0.0,
+            detail={
+                "connector_id": scheduled.connector.config.id,
+                "error": str(error),
+                "exception_type": error.__class__.__name__,
+            },
+        )

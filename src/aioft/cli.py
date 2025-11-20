@@ -59,6 +59,11 @@ def main():
 def _print_report(report: AggregateReport):
     print(f"Case [{report.case.case_id}]: {report.case.summary}")
     print(f"Scoring: {report.case.scoring_format.upper()} | Week: {report.case.week} | League size: {report.case.league_size}")
+    top_recs = report.top_recommendations()
+    if top_recs:
+        print("\n=== SUMMARY ===")
+        for category, rec in top_recs.items():
+            print(f"- {category.upper()}: {rec.headline} via {rec.source} ({rec.confidence:.0%})")
     for category, recommendations in report.breakdown.items():
         print(f"\n=== {category.upper()} ({len(recommendations)} sources) ===")
         for rec in recommendations:
